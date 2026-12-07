@@ -1768,5 +1768,110 @@
       });
     }
   </script>
+  <!-- ================= AI 상담 플로팅 챗봇 위젯 시작 ================= -->
+<style>
+  #ai-chat-btn {
+    position: fixed; bottom: 24px; right: 24px; z-index: 9998;
+    background: #1D2340; color: #fff; border: none; border-radius: 999px;
+    padding: 14px 20px; font-size: 15px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2); transition: transform 0.2s;
+  }
+  #ai-chat-btn:hover { transform: translateY(-2px); }
+
+  #ai-chat-box {
+    position: fixed; bottom: 84px; right: 24px; z-index: 9999;
+    width: 360px; max-width: calc(100vw - 32px); height: 500px; max-height: 75vh;
+    background: #fff; border-radius: 20px; box-shadow: 0 12px 36px rgba(0,0,0,0.22);
+    display: none; flex-direction: column; overflow: hidden; border: 1px solid #e5e7eb;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  #ai-chat-box.open { display: flex; }
+
+  .chat-header {
+    background: #1D2340; color: #fff; padding: 16px 18px;
+    display: flex; justify-content: space-between; align-items: center; font-weight: 700;
+  }
+  .chat-close { background: none; border: none; color: #fff; font-size: 20px; cursor: pointer; }
+
+  .chat-messages {
+    flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+    background: #f9fafb; font-size: 14px; line-height: 1.5;
+  }
+  .msg { max-width: 82%; padding: 10px 14px; border-radius: 14px; word-break: keep-all; white-space: pre-wrap; }
+  .msg.bot { background: #fff; color: #111827; align-self: flex-start; border: 1px solid #e5e7eb; }
+  .msg.user { background: #1D2340; color: #fff; align-self: flex-end; }
+
+  .chat-input-area {
+    display: flex; padding: 10px; border-top: 1px solid #e5e7eb; background: #fff; gap: 8px;
+  }
+  .chat-input-area input {
+    flex: 1; border: 1px solid #d1d5db; border-radius: 10px; padding: 10px 12px; font-size: 14px; outline: none;
+  }
+  .chat-input-area button {
+    background: #1D2340; color: #fff; border: none; border-radius: 10px; padding: 0 16px; font-weight: 700; cursor: pointer;
+  }
+</style>
+
+<button id="ai-chat-btn" type="button">💬 AI 상담하기</button>
+
+<div id="ai-chat-box">
+  <div class="chat-header">
+    <span>💬 AI 실시간 상담</span>
+    <button class="chat-close" id="ai-chat-close" type="button">✕</button>
+  </div>
+  <div class="chat-messages" id="ai-chat-messages">
+    <div class="msg bot">안녕하세요! 궁금하신 점을 편하게 질문해 주세요.</div>
+  </div>
+  <form class="chat-input-area" id="ai-chat-form">
+    <input type="text" id="ai-chat-input" placeholder="메시지를 입력하세요..." autocomplete="off" required />
+    <button type="submit" id="ai-chat-send">전송</button>
+  </form>
+</div>
+
+<script>
+  (function() {
+    const btn = document.getElementById('ai-chat-btn');
+    const box = document.getElementById('ai-chat-box');
+    const closeBtn = document.getElementById('ai-chat-close');
+    const form = document.getElementById('ai-chat-form');
+    const input = document.getElementById('ai-chat-input');
+    const messages = document.getElementById('ai-chat-messages');
+
+    btn.addEventListener('click', () => box.classList.toggle('open'));
+    closeBtn.addEventListener('click', () => box.classList.remove('open'));
+
+    function addMessage(text, sender) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + sender;
+      div.textContent = text;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+      return div;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+
+      addMessage(text, 'user');
+      input.value = '';
+      const loadingMsg = addMessage('답변을 작성 중입니다...', 'bot');
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text })
+        });
+        const data = await res.json();
+        loadingMsg.textContent = res.ok ? data.reply : (data.error || '오류가 발생했습니다.');
+      } catch (err) {
+        loadingMsg.textContent = '네트워크 연결을 확인해 주세요.';
+      }
+    });
+  })();
+</script>
+<!-- ================= AI 상담 플로팅 챗봇 위젯 끝 ================= -->
 </body>
 </html>
